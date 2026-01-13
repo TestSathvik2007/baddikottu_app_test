@@ -2,23 +2,54 @@ import 'package:flutter/material.dart';
 
 class QrScreen extends StatelessWidget {
   const QrScreen({super.key});
+  final String shopLink = "https://baddikottu.app/shop/your-shop-id";
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Share Shop')),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: const [
-            Icon(Icons.qr_code, size: 120, color: Colors.grey),
-            SizedBox(height: 16),
-            Text(
-              'Your shop QR will appear here',
-              style: TextStyle(fontSize: 16, color: Colors.grey),
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          const SizedBox(height: 24),
+
+          const Text(
+            "Your Shop QR",
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+          ),
+
+          const SizedBox(height: 32),
+
+          Container(
+            height: 200,
+            width: 200,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade200,
+              borderRadius: BorderRadius.circular(12),
             ),
-          ],
-        ),
+            child: const Center(child: Text("QR Code")),
+          ),
+
+          const SizedBox(height: 24),
+
+          const Text(
+            "Customers can scan this QR\nor open your link to place orders.",
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.grey),
+          ),
+
+          const SizedBox(height: 32),
+
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {
+                // share logic comes next
+              },
+              child: const Text("Share shop link"),
+            ),
+          ),
+        ],
       ),
     );
   }
