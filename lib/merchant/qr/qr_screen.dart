@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 class QrScreen extends StatelessWidget {
   const QrScreen({super.key});
@@ -12,14 +13,11 @@ class QrScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           const SizedBox(height: 24),
-
           const Text(
             "Your Shop QR",
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
           ),
-
           const SizedBox(height: 32),
-
           Container(
             height: 200,
             width: 200,
@@ -29,22 +27,20 @@ class QrScreen extends StatelessWidget {
             ),
             child: const Center(child: Text("QR Code")),
           ),
-
           const SizedBox(height: 24),
-
           const Text(
             "Customers can scan this QR\nor open your link to place orders.",
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.grey),
           ),
-
           const SizedBox(height: 32),
-
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
               onPressed: () {
-                // share logic comes next
+                Share.share(
+                  "Order from my shop here:\n$shopLink",
+                );
               },
               child: const Text("Share shop link"),
             ),
