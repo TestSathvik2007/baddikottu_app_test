@@ -4,11 +4,13 @@ publish_to: 'none'
 version: 0.1.0
 
 environment:
-  sdk: ^3.9.2
+  sdk: ">=3.0.0 <4.0.0"
 
 dependencies:
   flutter:
     sdk: flutter
+  share_plus: ^10.0.0
+  google_fonts: ^8.0.2
 
 dev_dependencies:
   flutter_test:
