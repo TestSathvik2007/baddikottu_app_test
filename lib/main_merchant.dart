@@ -1,9 +1,15 @@
-import 'package:baddikottu_app/merchant/auth/login_screen.dart';
 import 'package:flutter/material.dart';
-import 'merchant/auth/login_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'merchant/merchant_home_screen.dart';
 
 void main() {
-  runApp(const MerchantApp());
+  runApp(
+    // ProviderScope must wrap the entire app — this is the Riverpod equivalent
+    // of placing InheritedWidgets at the root.
+    const ProviderScope(
+      child: MerchantApp(),
+    ),
+  );
 }
 
 class MerchantApp extends StatelessWidget {
@@ -11,9 +17,13 @@ class MerchantApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: LoginScreen(),
+    return MaterialApp(
+      title: 'baddikottu merchant',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+      ),
+      home: const MerchantHomeScreen(),
     );
   }
 }

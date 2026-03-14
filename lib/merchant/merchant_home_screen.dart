@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'inventory/screens/inventory_screen.dart';
 import 'orders/orders_screen.dart';
+import 'orders/providers/orders_provider.dart';
 import 'qr/qr_screen.dart';
 
-class MerchantHomeScreen extends StatefulWidget {
+class MerchantHomeScreen extends ConsumerStatefulWidget {
   const MerchantHomeScreen({super.key});
 
   @override
-  State<MerchantHomeScreen> createState() => _MerchantHomeScreenState();
+  ConsumerState<MerchantHomeScreen> createState() =>
+      _MerchantHomeScreenState();
 }
 
-class _MerchantHomeScreenState extends State<MerchantHomeScreen>
+class _MerchantHomeScreenState extends ConsumerState<MerchantHomeScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-
-  final GlobalKey<State<OrdersScreen>> ordersKey =
-      GlobalKey<State<OrdersScreen>>();
 
   @override
   void initState() {
@@ -38,9 +38,9 @@ class _MerchantHomeScreenState extends State<MerchantHomeScreen>
         bottom: TabBar(
           controller: _tabController,
           onTap: (index) {
-            // Orders tab index = 1
+            // Clear any open order detail when switching away from Orders tab.
             if (index == 1) {
-              (ordersKey.currentState as OrdersScreenState?)?.resetSelection();
+              ref.read(ordersProvider.notifier).clearSelection();
             }
           },
           tabs: const [
@@ -52,10 +52,10 @@ class _MerchantHomeScreenState extends State<MerchantHomeScreen>
       ),
       body: TabBarView(
         controller: _tabController,
-        children: [
-          const InventoryScreen(),
-          OrdersScreen(key: ordersKey),
-          const QrScreen(),
+        children: const [
+          InventoryScreen(),
+          OrdersScreen(),
+          QrScreen(),
         ],
       ),
     );

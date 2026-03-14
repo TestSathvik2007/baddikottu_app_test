@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'order_model.dart';
+import 'providers/orders_provider.dart';
 
-class OrdersScreen extends StatefulWidget {
-  const OrdersScreen({Key? key}) : super(key: key);
+// ── Main screen ───────────────────────────────────────────────────────────────
 
-  @override
-  OrdersScreenState createState() => OrdersScreenState();
-}
-
-class OrdersScreenState extends State<OrdersScreen> {
-  Order? selectedOrder;
-  OrderStatus? activeFilter = OrderStatus.pending;
+class OrdersScreen extends ConsumerWidget {
+  const OrdersScreen({super.key});
 
   Color _statusColor(OrderStatus status) {
     switch (status) {
@@ -27,58 +23,58 @@ class OrdersScreenState extends State<OrdersScreen> {
     }
   }
 
-  void resetSelection() {
-    setState(() {
-      selectedOrder = null;
-    });
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ordersState = ref.watch(ordersProvider);
+    final notifier = ref.read(ordersProvider.notifier);
+
+    if (ordersState.selectedOrder == null) {
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                _FilterChip(label: 'All', status: null),
+                _FilterChip(label: 'New', status: OrderStatus.pending),
+                _FilterChip(label: 'Preparing', status: OrderStatus.accepted),
+                _FilterChip(label: 'Ready', status: OrderStatus.ready),
+              ],
+            ),
+          ),
+          Expanded(
+            child: OrdersListView(
+              orders: ordersState.visibleOrders,
+              activeFilter: ordersState.activeFilter,
+              onOrderTap: notifier.selectOrder,
+              statusColor: _statusColor,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return OrderDetailsView(
+      order: ordersState.selectedOrder!,
+      onBack: notifier.clearSelection,
+      onStatusChange: (newStatus) =>
+          notifier.updateOrderStatus(ordersState.selectedOrder!.id, newStatus),
+      statusColor: _statusColor,
+    );
   }
+}
 
-  void updateOrderStatus(OrderStatus newStatus) {
-    setState(() {
-      if (selectedOrder != null) {
-        // Find and update the order in the list
-        final index = orders.indexWhere((o) => o.id == selectedOrder!.id);
-        if (index != -1) {
-          orders[index] = Order(
-            id: orders[index].id,
-            itemCount: orders[index].itemCount,
-            totalAmount: orders[index].totalAmount,
-            status: newStatus,
-          );
-          selectedOrder = orders[index];
-        }
-      }
-    });
-  }
+// ── Filter chip (tiny consumer) ───────────────────────────────────────────────
 
-  void showOrderDetails(Order order) {
-    setState(() {
-      selectedOrder = order;
-    });
-  }
+class _FilterChip extends ConsumerWidget {
+  final String label;
+  final OrderStatus? status;
 
-  final List<Order> orders = [
-    Order(
-      id: "A102",
-      itemCount: 3,
-      totalAmount: 120,
-      status: OrderStatus.pending,
-    ),
-    Order(
-      id: "A103",
-      itemCount: 5,
-      totalAmount: 260,
-      status: OrderStatus.ready,
-    ),
-    Order(
-      id: "A104",
-      itemCount: 2,
-      totalAmount: 80,
-      status: OrderStatus.completed,
-    ),
-  ];
+  const _FilterChip({required this.label, required this.status});
 
-  Widget _filterChip(String label, OrderStatus? status) {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activeFilter = ref.watch(ordersProvider).activeFilter;
     final isActive = activeFilter == status;
 
     return Padding(
@@ -86,99 +82,40 @@ class OrdersScreenState extends State<OrdersScreen> {
       child: ChoiceChip(
         label: Text(label),
         selected: isActive,
-        onSelected: (_) {
-          setState(() {
-            activeFilter = status; // ← null when "All" is pressed
-          });
-        },
+        onSelected: (_) =>
+            ref.read(ordersProvider.notifier).setFilter(status),
       ),
     );
   }
-
-  @override
-  Widget build(BuildContext context) {
-    if (selectedOrder == null) {
-      final visibleOrders = activeFilter == null
-          ? orders
-          : orders.where((o) => o.status == activeFilter).toList();
-
-      return Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                _filterChip("All", null),
-                _filterChip("New", OrderStatus.pending),
-                _filterChip("Preparing", OrderStatus.accepted),
-                _filterChip("Ready", OrderStatus.ready),
-              ],
-            ),
-          ),
-          Expanded(
-            child: OrdersListView(
-              onOrderTap: showOrderDetails,
-              orders: visibleOrders,
-              activeFilter: activeFilter,
-            ),
-          ),
-        ],
-      );
-    } else {
-      return OrderDetailsView(
-        order: selectedOrder!,
-        onBack: () {
-          setState(() {
-            selectedOrder = null;
-          });
-        },
-        onStatusChange: (newStatus) {
-          updateOrderStatus(newStatus);
-        },
-        statusColor: _statusColor,
-      );
-    }
-  }
 }
 
+// ── Orders list ───────────────────────────────────────────────────────────────
+
 class OrdersListView extends StatelessWidget {
-  final Function(Order) onOrderTap;
   final List<Order> orders;
   final OrderStatus? activeFilter;
+  final void Function(Order) onOrderTap;
+  final Color Function(OrderStatus) statusColor;
 
   const OrdersListView({
-    Key? key,
-    required this.onOrderTap,
+    super.key,
     required this.orders,
     required this.activeFilter,
-  }) : super(key: key);
-
-  Color _statusColor(OrderStatus status) {
-    switch (status) {
-      case OrderStatus.pending:
-        return Colors.orange;
-      case OrderStatus.accepted:
-        return Colors.blue;
-      case OrderStatus.rejected:
-        return Colors.red;
-      case OrderStatus.ready:
-        return Colors.purple;
-      case OrderStatus.completed:
-        return Colors.green;
-    }
-  }
+    required this.onOrderTap,
+    required this.statusColor,
+  });
 
   Widget _statusBadge(OrderStatus status) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: _statusColor(status).withOpacity(0.15),
+        color: statusColor(status).withOpacity(0.15),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         status.name.toUpperCase(),
         style: TextStyle(
-          color: _statusColor(status),
+          color: statusColor(status),
           fontWeight: FontWeight.bold,
         ),
       ),
@@ -186,20 +123,19 @@ class OrdersListView extends StatelessWidget {
   }
 
   Widget _emptyState() {
-    String message;
-
+    final String message;
     switch (activeFilter) {
       case OrderStatus.pending:
         message = "No new orders right now.\nYou're all caught up.";
         break;
       case OrderStatus.accepted:
-        message = "No orders being prepared.";
+        message = 'No orders being prepared.';
         break;
       case OrderStatus.ready:
-        message = "No orders ready for pickup.";
+        message = 'No orders ready for pickup.';
         break;
       default:
-        message = "No orders yet.\nOrders will appear here.";
+        message = 'No orders yet.\nOrders will appear here.';
     }
 
     return Center(
@@ -226,15 +162,13 @@ class OrdersListView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "Order #${order.id}",
+                  'Order #${order.id}',
                   style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                      fontSize: 16, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 4),
-                Text("${order.itemCount} items"),
-                Text("₹${order.totalAmount}"),
+                Text('${order.itemCount} items'),
+                Text('₹${order.totalAmount}'),
               ],
             ),
             _statusBadge(order.status),
@@ -246,9 +180,7 @@ class OrdersListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (orders.isEmpty) {
-      return _emptyState();
-    }
+    if (orders.isEmpty) return _emptyState();
 
     return ListView.builder(
       itemCount: orders.length,
@@ -263,19 +195,21 @@ class OrdersListView extends StatelessWidget {
   }
 }
 
+// ── Order details ─────────────────────────────────────────────────────────────
+
 class OrderDetailsView extends StatelessWidget {
   final Order order;
   final VoidCallback onBack;
-  final Function(OrderStatus) onStatusChange;
+  final void Function(OrderStatus) onStatusChange;
   final Color Function(OrderStatus) statusColor;
 
   const OrderDetailsView({
-    Key? key,
+    super.key,
     required this.order,
     required this.onBack,
     required this.onStatusChange,
     required this.statusColor,
-  }) : super(key: key);
+  });
 
   Widget _infoRow(String label, String value) {
     return Padding(
@@ -283,7 +217,8 @@ class OrderDetailsView extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
+          Text(label,
+              style: const TextStyle(fontWeight: FontWeight.w500)),
           Text(value),
         ],
       ),
@@ -299,37 +234,37 @@ class OrderDetailsView extends StatelessWidget {
         children: [
           Row(
             children: [
-              IconButton(icon: const Icon(Icons.arrow_back), onPressed: onBack),
+              IconButton(
+                  icon: const Icon(Icons.arrow_back), onPressed: onBack),
               Text(
-                "Order #${order.id}",
+                'Order #${order.id}',
                 style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+                    fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ],
           ),
           const SizedBox(height: 16),
-          _infoRow("Items", "${order.itemCount}"),
-          _infoRow("Total", "₹${order.totalAmount}"),
-          _infoRow("Status", order.status.name.toUpperCase()),
+          _infoRow('Items', '${order.itemCount}'),
+          _infoRow('Total', '₹${order.totalAmount}'),
+          _infoRow('Status', order.status.name.toUpperCase()),
           const SizedBox(height: 24),
 
-          // Action buttons based on order status
           if (order.status == OrderStatus.pending)
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => onStatusChange(OrderStatus.rejected),
-                    child: const Text("Reject"),
+                    onPressed: () =>
+                        onStatusChange(OrderStatus.rejected),
+                    child: const Text('Reject'),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: () => onStatusChange(OrderStatus.accepted),
-                    child: const Text("Accept"),
+                    onPressed: () =>
+                        onStatusChange(OrderStatus.accepted),
+                    child: const Text('Accept'),
                   ),
                 ),
               ],
@@ -340,7 +275,7 @@ class OrderDetailsView extends StatelessWidget {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () => onStatusChange(OrderStatus.ready),
-                child: const Text("Mark as Ready"),
+                child: const Text('Mark as Ready'),
               ),
             ),
 
@@ -348,8 +283,9 @@ class OrderDetailsView extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () => onStatusChange(OrderStatus.completed),
-                child: const Text("Order Picked Up"),
+                onPressed: () =>
+                    onStatusChange(OrderStatus.completed),
+                child: const Text('Order Picked Up'),
               ),
             ),
         ],
